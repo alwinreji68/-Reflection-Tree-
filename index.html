@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Daily Reflection Tree</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0c0f1a;
+      --surface:   #141824;
+      --border:    #252c3d;
+      --text:      #eae7e1;
+      --muted:     #7a7f96;
+      --gold:      #c8a84b;
+      --gold-dim:  rgba(200,168,75,0.12);
+      --gold-glow: rgba(200,168,75,0.25);
+      --a1:        #5b8dd9;
+      --a2:        #d96b8a;
+      --a3:        #5bd9a0;
+      --serif:     'Cormorant Garamond', Georgia, serif;
+      --sans:      'DM Sans', system-ui, sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-weight: 300;
+      overflow: hidden;
+    }
+
+    /* Grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0.6;
+    }
+
+    /* Ambient glow */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -30%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60vw;
+      height: 60vw;
+      background: radial-gradient(ellipse, rgba(200,168,75,0.04) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      padding: 24px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 50;
+      border-bottom: 1px solid transparent;
+      transition: border-color 0.4s;
+    }
+    header.scrolled { border-color: var(--border); }
+
+    .logo {
+      font-family: var(--serif);
+      font-size: 14px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0.85;
+    }
+
+    /* Axis progress */
+    .axis-progress {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .axis-pip {
+      width: 32px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--border);
+      transition: background 0.5s ease, box-shadow 0.5s ease;
+      position: relative;
+    }
+    .axis-pip.active-1 { background: var(--a1); box-shadow: 0 0 8px var(--a1); }
+    .axis-pip.active-2 { background: var(--a2); box-shadow: 0 0 8px var(--a2); }
+    .axis-pip.active-3 { background: var(--a3); box-shadow: 0 0 8px var(--a3); }
+    .axis-pip.done { background: rgba(200,168,75,0.4); }
+
+    .axis-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+      transition: color 0.5s;
+      min-width: 80px;
+      text-align: center;
+    }
+    .axis-label.active { color: var(--text); }
+
+    /* ── MAIN STAGE ── */
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 100px 24px 40px;
+      z-index: 10;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 620px;
+      animation: nodeIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes nodeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes nodeOut {
+      from { opacity: 1; transform: translateY(0); }
+      to   { opacity: 0; transform: translateY(-16px); }
+    }
+    .card.leaving { animation: nodeOut 0.3s ease both; }
+
+    /* ── NODE TYPE: START ── */
+    .node-start .start-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 24px;
+    }
+    .node-start .start-title {
+      font-family: var(--serif);
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 300;
+      line-height: 1.2;
+      color: var(--text);
+      margin-bottom: 32px;
+    }
+    .node-start .start-body {
+      font-size: 16px;
+      line-height: 1.8;
+      color: var(--muted);
+      white-space: pre-line;
+      margin-bottom: 40px;
+      max-width: 480px;
+    }
+
+    /* ── NODE TYPE: QUESTION ── */
+    .node-question .axis-tag {
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .axis-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .a1 { color: var(--a1); } .a1 .axis-dot { background: var(--a1); }
+    .a2 { color: var(--a2); } .a2 .axis-dot { background: var(--a2); }
+    .a3 { color: var(--a3); } .a3 .axis-dot { background: var(--a3); }
+
+    .question-text {
+      font-family: var(--serif);
+      font-size: clamp(22px, 3.5vw, 32px);
+      font-weight: 400;
+      line-height: 1.4;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+    .question-hint {
+      font-size: 13px;
+      color: var(--muted);
+      font-style: italic;
+      margin-bottom: 32px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+    .option-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--sans);
+      font-size: 15px;
+      font-weight: 300;
+      color: var(--text);
+      line-height: 1.5;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .option-btn::before {
+      content: '';
+      flex-shrink: 0;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .option-btn:hover {
+      border-color: rgba(200,168,75,0.4);
+      background: rgba(200,168,75,0.05);
+      transform: translateX(2px);
+    }
+    .option-btn.selected {
+      border-color: var(--gold);
+      background: var(--gold-dim);
+      box-shadow: 0 0 0 1px var(--gold), inset 0 0 20px var(--gold-glow);
+    }
+    .option-btn.selected::before {
+      background: var(--gold);
+      border-color: var(--gold);
+      box-shadow: 0 0 6px var(--gold);
+    }
+
+    /* ── NODE TYPE: REFLECTION ── */
+    .node-reflection .ref-label {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 20px;
+    }
+    .node-reflection .ref-text {
+      font-family: var(--serif);
+      font-size: clamp(18px, 2.8vw, 26px);
+      font-style: italic;
+      font-weight: 300;
+      line-height: 1.7;
+      color: var(--text);
+      white-space: pre-line;
+      margin-bottom: 40px;
+      border-left: 2px solid var(--gold);
+      padding-left: 24px;
+    }
+
+    /* ── NODE TYPE: BRIDGE ── */
+    .node-bridge {
+      text-align: center;
+    }
+    .node-bridge .bridge-line {
+      width: 40px;
+      height: 1px;
+      background: var(--gold);
+      margin: 0 auto 24px;
+      opacity: 0.5;
+    }
+    .node-bridge .bridge-text {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-style: italic;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 32px;
+    }
+
+    /* ── NODE TYPE: SUMMARY ── */
+    .node-summary .sum-header {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 28px;
+    }
+    .sum-section {
+      margin-bottom: 20px;
+      padding: 18px 20px;
+      border-radius: 10px;
+      background: var(--surface);
+      border-left: 3px solid;
+    }
+    .sum-section.axis1 { border-color: var(--a1); }
+    .sum-section.axis2 { border-color: var(--a2); }
+    .sum-section.axis3 { border-color: var(--a3); }
+    .sum-axis-name {
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .sum-text {
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 400;
+      line-height: 1.6;
+      color: var(--text);
+    }
+    .sum-closing {
+      margin-top: 28px;
+      padding: 20px;
+      border-radius: 10px;
+      border: 1px solid rgba(200,168,75,0.3);
+      background: var(--gold-dim);
+      font-family: var(--serif);
+      font-size: 16px;
+      font-style: italic;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    /* ── NODE TYPE: END ── */
+    .node-end {
+      text-align: center;
+    }
+    .node-end .end-divider {
+      width: 1px;
+      height: 48px;
+      background: linear-gradient(to bottom, transparent, var(--gold), transparent);
+      margin: 0 auto 28px;
+    }
+    .node-end .end-text {
+      font-family: var(--serif);
+      font-size: 28px;
+      font-weight: 300;
+      line-height: 1.6;
+      color: var(--muted);
+      white-space: pre-line;
+    }
+
+    /* ── BUTTONS ── */
+    .btn-primary {
+      background: transparent;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 12px 28px;
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    .btn-primary:hover {
+      background: var(--gold-dim);
+      box-shadow: 0 0 16px var(--gold-glow);
+    }
+    .btn-primary:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .btn-continue {
+      composes: btn-primary;
+      background: transparent;
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 12px 28px;
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s, box-shadow 0.2s;
+      display: none;
+    }
+    .btn-continue:hover {
+      background: var(--gold-dim);
+      box-shadow: 0 0 16px var(--gold-glow);
+    }
+    .btn-continue.visible { display: inline-flex; align-items: center; gap: 8px; }
+    .btn-continue.visible::after { content: '→'; }
+  </style>
+</head>
+<body>
+
+<header id="appHeader">
+  <div class="logo">Daily Reflection</div>
+  <div style="display:flex; align-items:center; gap:16px;">
+    <div class="axis-progress" id="axisProgress">
+      <div class="axis-pip" id="pip1"></div>
+      <div class="axis-pip" id="pip2"></div>
+      <div class="axis-pip" id="pip3"></div>
+    </div>
+    <div class="axis-label" id="axisLabel"></div>
+  </div>
+</header>
+
+<div class="stage">
+  <div class="card" id="card"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// THE TREE — embedded from reflection-tree.json
+// No LLM calls. No API calls. Pure deterministic state machine.
+// ═══════════════════════════════════════════════════════════════
+
+const TREE = {
+  summaryTemplates: {
+    axis1: {
+      internal: "stayed close to your own agency — you kept the steering wheel even when the road was unclear",
+      external: "found the day's forces larger than your own — there's honesty in naming that, and room to move inside it"
+    },
+    axis2: {
+      contribution: "giving — offering what you had without waiting for the ledger to balance",
+      entitlement: "wanting to be seen — which is human, and worth understanding rather than suppressing"
+    },
+    axis3: {
+      altro: "beyond yourself — someone else was in your frame today, and that changes the texture of the work",
+      self: "your immediate world — which is where most real work happens, even when it feels small"
+    },
+    closings: {
+      "internal_contribution_altro": "That's a coherent shape. You owned your day, gave without keeping score, and held someone else in mind. Carry that forward.",
+      "internal_contribution_self": "You were present and generous today, mostly within your own lane. The question for tomorrow: who's just outside it?",
+      "internal_entitlement_altro": "You held your agency and thought beyond yourself — but somewhere in the middle, recognition felt important. That tension is worth sitting with.",
+      "internal_entitlement_self": "You navigated well today, but the day was mostly about you. That's useful to know. Notice if it becomes a pattern.",
+      "external_contribution_altro": "Even when the day felt beyond your control, you gave and you looked outward. That's not weakness — that's character under pressure.",
+      "external_contribution_self": "A tough day, and you still gave something. Tomorrow, see if you can extend that giving — even slightly — to someone just outside your immediate circle.",
+      "external_entitlement_altro": "Today pulled you in two directions — outward toward others, inward toward what you felt owed. That's a productive tension. Examine it.",
+      "external_entitlement_self": "This was a day where the world felt heavy and close. That's real. Tomorrow, even one small act of agency — one thing chosen rather than endured — changes everything."
+    }
+  },
+
+  nodes: [
+    {
+      id: "START", type: "start",
+      text: "Good evening.\n\nBefore the day closes, let's take a quiet look at it together — not to grade it, not to fix it. Just to see it clearly.\n\nThis will take about five minutes.",
+      next: "A1_OPEN"
+    },
+    {
+      id: "A1_OPEN", type: "question", axis: 1, axisLabel: "Locus",
+      text: "In one word — how would you describe today?",
+      hint: "Go with what surfaces first. There's no wrong answer here.",
+      options: [
+        { label: "Productive", signal: null },
+        { label: "Rewarding", signal: null },
+        { label: "Tough", signal: null },
+        { label: "Chaotic", signal: null }
+      ],
+      next: "A1_D1"
+    },
+    {
+      id: "A1_D1", type: "decision", axis: 1,
+      conditions: [
+        { when: { node: "A1_OPEN", answerIn: ["Productive","Rewarding"] }, goto: "A1_Q_HIGH" },
+        { when: { node: "A1_OPEN", answerIn: ["Tough","Chaotic"] }, goto: "A1_Q_LOW" }
+      ]
+    },
+    {
+      id: "A1_Q_HIGH", type: "question", axis: 1, axisLabel: "Locus",
+      text: "You said \"{A1_OPEN.answer}.\" When things went your way today, what was mostly behind it?",
+      hint: "Pick the one that feels most honest, not most flattering.",
+      options: [
+        { label: "I prepared well and it showed", signal: { axis: "axis1", pole: "internal" } },
+        { label: "I noticed when something shifted and adjusted", signal: { axis: "axis1", pole: "internal" } },
+        { label: "My team stepped up and made it work", signal: { axis: "axis1", pole: "external" } },
+        { label: "The timing and circumstances aligned for me", signal: { axis: "axis1", pole: "external" } }
+      ],
+      next: "A1_Q_PERSIST"
+    },
+    {
+      id: "A1_Q_LOW", type: "question", axis: 1, axisLabel: "Locus",
+      text: "You said \"{A1_OPEN.answer}.\" When things got difficult, what was your first instinct?",
+      hint: "The honest answer is more useful than the ideal one.",
+      options: [
+        { label: "Find the one thing I could still control", signal: { axis: "axis1", pole: "internal" } },
+        { label: "Reframe it — what can I actually learn from this?", signal: { axis: "axis1", pole: "internal" } },
+        { label: "Wait for someone to step in or clarify", signal: { axis: "axis1", pole: "external" } },
+        { label: "Sit with it — nothing felt within reach", signal: { axis: "axis1", pole: "external" } }
+      ],
+      next: "A1_Q_PERSIST"
+    },
+    {
+      id: "A1_Q_PERSIST", type: "question", axis: 1, axisLabel: "Locus",
+      text: "One more. When progress stopped today — a moment where you hit a real wall — what did you do with it?",
+      hint: "Think of a specific moment if you can.",
+      options: [
+        { label: "Treated it as information and tried a different angle", signal: { axis: "axis1", pole: "internal" } },
+        { label: "Kept going without needing clarity on the outcome", signal: { axis: "axis1", pole: "internal" } },
+        { label: "Waited and hoped something would shift", signal: { axis: "axis1", pole: "external" } },
+        { label: "Handed it off or stepped back entirely", signal: { axis: "axis1", pole: "external" } }
+      ],
+      next: "A1_D2"
+    },
+    {
+      id: "A1_D2", type: "decision", axis: 1,
+      conditions: [
+        { when: { signalDominant: "axis1", pole: "internal" }, goto: "A1_R_INTERNAL" },
+        { when: { signalDominant: "axis1", pole: "external" }, goto: "A1_R_EXTERNAL" }
+      ]
+    },
+    {
+      id: "A1_R_INTERNAL", type: "reflection", axis: 1, axisLabel: "Locus",
+      text: "You stayed in the driver's seat today — even when the road got rough, you kept looking for your next move.\n\nThat's not confidence. That's practice. Most people don't realize how often they chose that, rather than had it handed to them.",
+      next: "BRIDGE_1_2"
+    },
+    {
+      id: "A1_R_EXTERNAL", type: "reflection", axis: 1, axisLabel: "Locus",
+      text: "A hard day pulls focus outward — to what others did or didn't do, to what the situation made impossible. That's fair.\n\nBut somewhere in there, you made a call. Even the decision to wait was a decision. We don't always see our choices when we're inside them.",
+      next: "BRIDGE_1_2"
+    },
+    {
+      id: "BRIDGE_1_2", type: "bridge",
+      text: "You've looked at how you handled today. Now let's shift — from how you navigated, to what you gave.",
+      next: "A2_OPEN"
+    },
+    {
+      id: "A2_OPEN", type: "question", axis: 2, axisLabel: "Orientation",
+      text: "Think about the people you interacted with today. In those moments, what came most naturally to you?",
+      hint: "Not what you wish had come naturally — what actually did.",
+      options: [
+        { label: "Offering help before anyone asked", signal: { axis: "axis2", pole: "contribution" } },
+        { label: "Looking for recognition for what I'd already done", signal: { axis: "axis2", pole: "entitlement" } },
+        { label: "Sharing something I knew — teaching or explaining", signal: { axis: "axis2", pole: "contribution" } },
+        { label: "Feeling frustrated that others weren't pulling their weight", signal: { axis: "axis2", pole: "entitlement" } }
+      ],
+      next: "A2_D1"
+    },
+    {
+      id: "A2_D1", type: "decision", axis: 2,
+      conditions: [
+        { when: { nodeSignal: "A2_OPEN", axis: "axis2", pole: "contribution" }, goto: "A2_Q_CONTRIB" },
+        { when: { nodeSignal: "A2_OPEN", axis: "axis2", pole: "entitlement" }, goto: "A2_Q_ENTITLE" }
+      ]
+    },
+    {
+      id: "A2_Q_CONTRIB", type: "question", axis: 2, axisLabel: "Orientation",
+      text: "You gave something today that wasn't strictly required of you. When you did — what was happening inside?",
+      hint: "The internal state matters as much as the action.",
+      options: [
+        { label: "It felt natural — I didn't think twice about it", signal: { axis: "axis2", pole: "contribution" } },
+        { label: "I was aware of the gap and just filled it", signal: { axis: "axis2", pole: "contribution" } },
+        { label: "I noticed I hoped it would be acknowledged", signal: { axis: "axis2", pole: "entitlement" } },
+        { label: "Honestly, I felt a little taken for granted afterward", signal: { axis: "axis2", pole: "entitlement" } }
+      ],
+      next: "A2_Q_PERSIST"
+    },
+    {
+      id: "A2_Q_ENTITLE", type: "question", axis: 2, axisLabel: "Orientation",
+      text: "You wanted more today — more credit, more support, more recognition. Looking honestly at that feeling: where did it come from?",
+      hint: "Honesty here is a form of contribution to yourself.",
+      options: [
+        { label: "I gave a lot and it went completely unseen", signal: { axis: "axis2", pole: "entitlement" } },
+        { label: "Others got credit for work I was part of", signal: { axis: "axis2", pole: "entitlement" } },
+        { label: "I think I expected something without fully earning it first", signal: { axis: "axis2", pole: "contribution" } },
+        { label: "I'm not sure — it's a pattern I keep noticing in myself", signal: { axis: "axis2", pole: "contribution" } }
+      ],
+      next: "A2_Q_PERSIST"
+    },
+    {
+      id: "A2_Q_PERSIST", type: "question", axis: 2, axisLabel: "Orientation",
+      text: "Last question on this. Think about today's hardest interaction. What did you want most from it?",
+      hint: "What you wanted — not what you think you should have wanted.",
+      options: [
+        { label: "For the other person to feel helped or supported", signal: { axis: "axis2", pole: "contribution" } },
+        { label: "To figure something out together", signal: { axis: "axis2", pole: "contribution" } },
+        { label: "For my effort to be noticed and validated", signal: { axis: "axis2", pole: "entitlement" } },
+        { label: "To feel that I wasn't the only one working hard", signal: { axis: "axis2", pole: "entitlement" } }
+      ],
+      next: "A2_D2"
+    },
+    {
+      id: "A2_D2", type: "decision", axis: 2,
+      conditions: [
+        { when: { signalDominant: "axis2", pole: "contribution" }, goto: "A2_R_CONTRIB" },
+        { when: { signalDominant: "axis2", pole: "entitlement" }, goto: "A2_R_ENTITLE" }
+      ]
+    },
+    {
+      id: "A2_R_CONTRIB", type: "reflection", axis: 2, axisLabel: "Orientation",
+      text: "Today you were a giver — not because anyone was keeping score, but because that's how you showed up.\n\nThat kind of presence is mostly invisible to the people around you, which means it's entirely yours. No one can take it from the record.",
+      next: "BRIDGE_2_3"
+    },
+    {
+      id: "A2_R_ENTITLE", type: "reflection", axis: 2, axisLabel: "Orientation",
+      text: "Wanting to be seen isn't a flaw — it's human. But when the ledger starts feeling heavy, it's worth asking: what did I put in today that I'm proud of, whether or not anyone noticed?\n\nThat question doesn't erase the frustration. It just gives it somewhere useful to go.",
+      next: "BRIDGE_2_3"
+    },
+    {
+      id: "BRIDGE_2_3", type: "bridge",
+      text: "You've looked at how you handled pressure, and what you gave. One last lens — who was actually in your frame today?",
+      next: "A3_OPEN"
+    },
+    {
+      id: "A3_OPEN", type: "question", axis: 3, axisLabel: "Radius",
+      text: "When you think about the moment that mattered most today — who was it about?",
+      hint: "The first person who comes to mind is usually the honest answer.",
+      options: [
+        { label: "Me — it was mine to handle and carry", signal: { axis: "axis3", pole: "self" } },
+        { label: "My team — we were all caught in it", signal: { axis: "axis3", pole: "self" } },
+        { label: "A specific colleague who was having a harder time than me", signal: { axis: "axis3", pole: "altro" } },
+        { label: "The people we ultimately serve — customers, users, or stakeholders", signal: { axis: "axis3", pole: "altro" } }
+      ],
+      next: "A3_D1"
+    },
+    {
+      id: "A3_D1", type: "decision", axis: 3,
+      conditions: [
+        { when: { nodeSignal: "A3_OPEN", axis: "axis3", pole: "self" }, goto: "A3_Q_SELF" },
+        { when: { nodeSignal: "A3_OPEN", axis: "axis3", pole: "altro" }, goto: "A3_Q_OTHER" }
+      ]
+    },
+    {
+      id: "A3_Q_SELF", type: "question", axis: 3, axisLabel: "Radius",
+      text: "Were there moments today when you noticed someone around you carrying something difficult?",
+      hint: "Not what you could or should have done — just whether you noticed.",
+      options: [
+        { label: "Yes — and I checked in, even briefly", signal: { axis: "axis3", pole: "altro" } },
+        { label: "Yes — but I was too caught in my own situation", signal: { axis: "axis3", pole: "self" } },
+        { label: "I don't think I noticed much beyond my own work", signal: { axis: "axis3", pole: "self" } },
+        { label: "Everyone around me seemed fine from where I stood", signal: { axis: "axis3", pole: "self" } }
+      ],
+      next: "A3_Q_PERSIST"
+    },
+    {
+      id: "A3_Q_OTHER", type: "question", axis: 3, axisLabel: "Radius",
+      text: "When you helped or considered others today, what was mostly driving it?",
+      hint: "Honest answers here, not aspirational ones.",
+      options: [
+        { label: "I genuinely cared what they were going through", signal: { axis: "axis3", pole: "altro" } },
+        { label: "It felt like the right thing — I didn't overthink it", signal: { axis: "axis3", pole: "altro" } },
+        { label: "I knew it would benefit me or the team eventually", signal: { axis: "axis3", pole: "self" } },
+        { label: "It was expected of my role — not extra, just required", signal: { axis: "axis3", pole: "self" } }
+      ],
+      next: "A3_Q_PERSIST"
+    },
+    {
+      id: "A3_Q_PERSIST", type: "question", axis: 3, axisLabel: "Radius",
+      text: "Last question. When today is fully behind you — who was actually changed by it?",
+      hint: "Sit with this one for a moment before answering.",
+      options: [
+        { label: "A colleague or team member — I moved something for them", signal: { axis: "axis3", pole: "altro" } },
+        { label: "The people my work ultimately serves", signal: { axis: "axis3", pole: "altro" } },
+        { label: "Mostly me — my skills, my situation, my wellbeing", signal: { axis: "axis3", pole: "self" } },
+        { label: "Honestly, no one felt changed — today was motion without impact", signal: { axis: "axis3", pole: "self" } }
+      ],
+      next: "A3_D2"
+    },
+    {
+      id: "A3_D2", type: "decision", axis: 3,
+      conditions: [
+        { when: { signalDominant: "axis3", pole: "altro" }, goto: "A3_R_OTHER" },
+        { when: { signalDominant: "axis3", pole: "self" }, goto: "A3_R_SELF" }
+      ]
+    },
+    {
+      id: "A3_R_SELF", type: "reflection", axis: 3, axisLabel: "Radius",
+      text: "Today your world was close — your tasks, your challenges, your headspace. That's not selfishness; sometimes that's what the day required.\n\nBut there's a question worth sitting with: was there a moment when someone needed to be seen, and you had just enough capacity to see them?",
+      next: "SUMMARY"
+    },
+    {
+      id: "A3_R_OTHER", type: "reflection", axis: 3, axisLabel: "Radius",
+      text: "You carried something today that wasn't only yours. That's a quiet form of leadership — not because anyone named it, but because you noticed.\n\nWork that happens at that radius — beyond your own immediate needs — is the work that actually changes something. Even when no one is measuring it.",
+      next: "SUMMARY"
+    },
+    {
+      id: "SUMMARY", type: "summary",
+      next: "END"
+    },
+    {
+      id: "END", type: "end",
+      text: "Rest well.\n\nSame time tomorrow.",
+      next: null
+    }
+  ]
+};
+
+// ═══════════════════════════════════════════════════════════════
+// STATE MACHINE
+// ═══════════════════════════════════════════════════════════════
+
+const state = {
+  answers: {},        // nodeId → { label, signal }
+  signals: {
+    axis1: { internal: 0, external: 0 },
+    axis2: { contribution: 0, entitlement: 0 },
+    axis3: { altro: 0, self: 0 }
+  },
+  selectedOption: null,
+  currentNodeId: "START"
+};
+
+const nodeMap = {};
+TREE.nodes.forEach(n => nodeMap[n.id] = n);
+
+// ── SIGNAL HELPERS ──
+
+function recordSignal(sig) {
+  if (!sig) return;
+  state.signals[sig.axis][sig.pole]++;
+}
+
+function getSignalDominant(axisKey) {
+  const poles = state.signals[axisKey];
+  const entries = Object.entries(poles);
+  entries.sort((a, b) => b[1] - a[1]);
+  // Tie-breaking: default to the "harder" pole (external, entitlement, self)
+  if (entries[0][1] === entries[1][1]) {
+    const harder = { axis1: "external", axis2: "entitlement", axis3: "self" };
+    return harder[axisKey];
+  }
+  return entries[0][0];
+}
+
+// ── TEXT INTERPOLATION ──
+
+function interpolate(text) {
+  return text.replace(/\{(\w+)\.(\w+)\}/g, (match, nodeId, prop) => {
+    if (prop === "answer" && state.answers[nodeId]) {
+      return state.answers[nodeId].label;
+    }
+    return match;
+  });
+}
+
+// ── DECISION ROUTING ──
+
+function resolveDecision(node) {
+  for (const cond of node.conditions) {
+    const w = cond.when;
+
+    // Type 1: answer-based routing
+    if (w.node && w.answerIn) {
+      const ans = state.answers[w.node];
+      if (ans && w.answerIn.includes(ans.label)) return cond.goto;
+    }
+
+    // Type 2: last-node-signal routing
+    if (w.nodeSignal) {
+      const ans = state.answers[w.nodeSignal];
+      if (ans && ans.signal && ans.signal.axis === w.axis && ans.signal.pole === w.pole) {
+        return cond.goto;
+      }
+    }
+
+    // Type 3: accumulated signal dominance
+    if (w.signalDominant) {
+      const dominant = getSignalDominant(w.signalDominant);
+      if (dominant === w.pole) return cond.goto;
+    }
+  }
+  // Fallback: first condition's goto
+  return node.conditions[0].goto;
+}
+
+// ── SUMMARY BUILDER ──
+
+function buildSummary() {
+  const d1 = getSignalDominant("axis1");
+  const d2 = getSignalDominant("axis2");
+  const d3 = getSignalDominant("axis3");
+  const key = `${d1}_${d2}_${d3}`;
+  return {
+    axis1: { dominant: d1, text: TREE.summaryTemplates.axis1[d1] },
+    axis2: { dominant: d2, text: TREE.summaryTemplates.axis2[d2] },
+    axis3: { dominant: d3, text: TREE.summaryTemplates.axis3[d3] },
+    closing: TREE.summaryTemplates.closings[key] || "Thank you for showing up honestly today."
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDERER
+// ═══════════════════════════════════════════════════════════════
+
+const card = document.getElementById("card");
+let transitioning = false;
+
+function axisClass(axis) {
+  return axis === 1 ? "a1" : axis === 2 ? "a2" : "a3";
+}
+
+function updateHeader(node) {
+  const pip1 = document.getElementById("pip1");
+  const pip2 = document.getElementById("pip2");
+  const pip3 = document.getElementById("pip3");
+  const label = document.getElementById("axisLabel");
+
+  pip1.className = "axis-pip";
+  pip2.className = "axis-pip";
+  pip3.className = "axis-pip";
+
+  if (!node.axis) { label.textContent = ""; return; }
+
+  if (node.axis >= 1) {
+    pip1.classList.add(node.axis === 1 ? "active-1" : "done");
+  }
+  if (node.axis >= 2) {
+    pip2.classList.add(node.axis === 2 ? "active-2" : "done");
+  }
+  if (node.axis >= 3) {
+    pip3.classList.add(node.axis === 3 ? "active-3" : "done");
+  }
+
+  const labels = { 1: "I — Locus", 2: "II — Orientation", 3: "III — Radius" };
+  label.textContent = labels[node.axis] || "";
+  label.className = "axis-label active";
+}
+
+function transitionTo(nodeId) {
+  if (transitioning) return;
+  transitioning = true;
+
+  card.classList.add("leaving");
+
+  setTimeout(() => {
+    card.classList.remove("leaving");
+    state.currentNodeId = nodeId;
+    renderNode(nodeId);
+    transitioning = false;
+  }, 300);
+}
+
+function renderNode(nodeId) {
+  const node = nodeMap[nodeId];
+  if (!node) return;
+  state.selectedOption = null;
+
+  updateHeader(node);
+
+  // Auto-advance decision nodes immediately
+  if (node.type === "decision") {
+    const goto = resolveDecision(node);
+    transitionTo(goto);
+    return;
+  }
+
+  let html = "";
+
+  switch (node.type) {
+    case "start":
+      html = `
+        <div class="node-start">
+          <div class="start-eyebrow">End of Day</div>
+          <div class="start-title">The Daily<br>Reflection Tree</div>
+          <div class="start-body">${interpolate(node.text).replace(/\n/g, "<br>")}</div>
+          <button class="btn-primary" onclick="transitionTo('${node.next}')">Begin</button>
+        </div>`;
+      break;
+
+    case "question":
+      const axCls = axisClass(node.axis);
+      const optionsHtml = node.options.map((opt, i) => `
+        <button class="option-btn" data-idx="${i}" onclick="selectOption(this, ${i}, '${nodeId}')">
+          ${opt.label}
+        </button>`).join("");
+      html = `
+        <div class="node-question">
+          <div class="axis-tag ${axCls}">
+            <span class="axis-dot"></span>${node.axisLabel}
+          </div>
+          <div class="question-text">${interpolate(node.text)}</div>
+          ${node.hint ? `<div class="question-hint">${node.hint}</div>` : ""}
+          <div class="options">${optionsHtml}</div>
+          <button class="btn-continue" id="continueBtn" onclick="advanceFromQuestion('${nodeId}')">
+            Continue
+          </button>
+        </div>`;
+      break;
+
+    case "reflection":
+      const rAxCls = axisClass(node.axis);
+      html = `
+        <div class="node-reflection">
+          <div class="ref-label">Reflection — ${node.axisLabel}</div>
+          <div class="ref-text ${rAxCls}">${interpolate(node.text).replace(/\n\n/g, "<br><br>")}</div>
+          <button class="btn-primary" onclick="transitionTo('${node.next}')">Continue</button>
+        </div>`;
+      break;
+
+    case "bridge":
+      html = `
+        <div class="node-bridge">
+          <div class="bridge-line"></div>
+          <div class="bridge-text">${interpolate(node.text)}</div>
+          <button class="btn-primary" onclick="transitionTo('${node.next}')">Continue</button>
+        </div>`;
+      break;
+
+    case "summary":
+      const sum = buildSummary();
+      const d1cls = axisClass(1), d2cls = axisClass(2), d3cls = axisClass(3);
+      html = `
+        <div class="node-summary">
+          <div class="sum-header">Your Reflection for Today</div>
+          <div class="sum-section axis1">
+            <div class="sum-axis-name">I — Locus</div>
+            <div class="sum-text">Today, you showed up as someone who <em>${sum.axis1.text}</em>.</div>
+          </div>
+          <div class="sum-section axis2">
+            <div class="sum-axis-name">II — Orientation</div>
+            <div class="sum-text">In what you gave, you leaned toward <em>${sum.axis2.text}</em>.</div>
+          </div>
+          <div class="sum-section axis3">
+            <div class="sum-axis-name">III — Radius</div>
+            <div class="sum-text">The reach of your concern extended <em>${sum.axis3.text}</em>.</div>
+          </div>
+          <div class="sum-closing">${sum.closing}</div>
+          <br>
+          <button class="btn-primary" onclick="transitionTo('${node.next}')">Close</button>
+        </div>`;
+      break;
+
+    case "end":
+      // Mark all pips as done
+      document.getElementById("pip1").className = "axis-pip done";
+      document.getElementById("pip2").className = "axis-pip done";
+      document.getElementById("pip3").className = "axis-pip done";
+      document.getElementById("axisLabel").textContent = "";
+      html = `
+        <div class="node-end">
+          <div class="end-divider"></div>
+          <div class="end-text">${node.text.replace(/\n/g, "<br>")}</div>
+        </div>`;
+      break;
+  }
+
+  card.innerHTML = html;
+}
+
+function selectOption(btn, idx, nodeId) {
+  const node = nodeMap[nodeId];
+  const opt = node.options[idx];
+
+  // Deselect all
+  document.querySelectorAll(".option-btn").forEach(b => b.classList.remove("selected"));
+  btn.classList.add("selected");
+
+  state.selectedOption = { label: opt.label, signal: opt.signal || null, idx };
+
+  // Show continue button
+  const cont = document.getElementById("continueBtn");
+  if (cont) cont.classList.add("visible");
+}
+
+function advanceFromQuestion(nodeId) {
+  if (!state.selectedOption) return;
+  const node = nodeMap[nodeId];
+
+  // Record answer
+  state.answers[nodeId] = state.selectedOption;
+
+  // Record signal
+  if (state.selectedOption.signal) {
+    recordSignal(state.selectedOption.signal);
+  }
+
+  transitionTo(node.next);
+}
+
+// ── BOOT ──
+renderNode("START");
+</script>
+</body>
+</html>

@@ -1,0 +1,419 @@
+{
+  "meta": {
+    "version": "1.0",
+    "name": "The Daily Reflection Tree",
+    "author": "DT Fellowship Assignment",
+    "description": "A deterministic end-of-day reflection tool walking employees through three psychological axes: Locus (Victim vs Victor), Orientation (Contribution vs Entitlement), Radius (Self-Centrism vs Altrocentrism).",
+    "axes": [
+      { "id": "axis1", "name": "Locus", "poles": ["internal", "external"], "theory": "Rotter (1954) Locus of Control + Dweck (2006) Growth Mindset" },
+      { "id": "axis2", "name": "Orientation", "poles": ["contribution", "entitlement"], "theory": "Organ (1988) OCB + Campbell et al. (2004) Psychological Entitlement" },
+      { "id": "axis3", "name": "Radius", "poles": ["altro", "self"], "theory": "Maslow (1969) Self-Transcendence + Batson (2011) Perspective-Taking" }
+    ]
+  },
+
+  "summaryTemplates": {
+    "axis1": {
+      "internal": "stayed close to your own agency — you kept the steering wheel even when the road was unclear",
+      "external": "found the day's forces larger than your own — there's honesty in naming that, and room to move inside it"
+    },
+    "axis2": {
+      "contribution": "giving — offering what you had without waiting for the ledger to balance",
+      "entitlement": "wanting to be seen — which is human, and worth understanding rather than suppressing"
+    },
+    "axis3": {
+      "altro": "beyond yourself — someone else was in your frame today, and that changes the texture of the work",
+      "self": "your immediate world — which is where most real work happens, even when it feels small"
+    },
+    "closings": {
+      "internal_contribution_altro": "That's a coherent shape. You owned your day, gave without keeping score, and held someone else in mind. Carry that forward.",
+      "internal_contribution_self": "You were present and generous today, mostly within your own lane. The question for tomorrow: who's just outside it?",
+      "internal_entitlement_altro": "You held your agency and thought beyond yourself — but somewhere in the middle, recognition felt important. That tension is worth sitting with.",
+      "internal_entitlement_self": "You navigated well today, but the day was mostly about you. That's useful to know. Notice if it becomes a pattern.",
+      "external_contribution_altro": "Even when the day felt beyond your control, you gave and you looked outward. That's not weakness — that's character under pressure.",
+      "external_contribution_self": "A tough day, and you still gave something. Tomorrow, see if you can extend that giving — even slightly — to someone just outside your immediate circle.",
+      "external_entitlement_altro": "Today pulled you in two directions — outward toward others, inward toward what you felt owed. That's a productive tension. Examine it.",
+      "external_entitlement_self": "This was a day where the world felt heavy and close. That's real. Tomorrow, even one small act of agency — one thing chosen rather than endured — changes everything."
+    }
+  },
+
+  "nodes": [
+
+    {
+      "id": "START",
+      "type": "start",
+      "text": "Good evening.\n\nBefore the day closes, let's take a quiet look at it together — not to grade it, not to fix it. Just to see it clearly.\n\nThis will take about five minutes.",
+      "next": "A1_OPEN"
+    },
+
+    {
+      "id": "A1_OPEN",
+      "type": "question",
+      "axis": 1,
+      "axisLabel": "Locus",
+      "text": "In one word — how would you describe today?",
+      "hint": "Go with what surfaces first. There's no wrong answer here.",
+      "options": [
+        { "label": "Productive", "signal": null },
+        { "label": "Rewarding", "signal": null },
+        { "label": "Tough", "signal": null },
+        { "label": "Chaotic", "signal": null }
+      ],
+      "next": "A1_D1"
+    },
+
+    {
+      "id": "A1_D1",
+      "type": "decision",
+      "axis": 1,
+      "conditions": [
+        {
+          "when": { "node": "A1_OPEN", "answerIn": ["Productive", "Rewarding"] },
+          "goto": "A1_Q_HIGH"
+        },
+        {
+          "when": { "node": "A1_OPEN", "answerIn": ["Tough", "Chaotic"] },
+          "goto": "A1_Q_LOW"
+        }
+      ]
+    },
+
+    {
+      "id": "A1_Q_HIGH",
+      "type": "question",
+      "axis": 1,
+      "axisLabel": "Locus",
+      "text": "You said \"{A1_OPEN.answer}.\" When things went your way today, what was mostly behind it?",
+      "hint": "Pick the one that feels most honest, not most flattering.",
+      "options": [
+        { "label": "I prepared well and it showed", "signal": { "axis": "axis1", "pole": "internal" } },
+        { "label": "I noticed when something shifted and adjusted", "signal": { "axis": "axis1", "pole": "internal" } },
+        { "label": "My team stepped up and made it work", "signal": { "axis": "axis1", "pole": "external" } },
+        { "label": "The timing and circumstances aligned for me", "signal": { "axis": "axis1", "pole": "external" } }
+      ],
+      "next": "A1_Q_PERSIST"
+    },
+
+    {
+      "id": "A1_Q_LOW",
+      "type": "question",
+      "axis": 1,
+      "axisLabel": "Locus",
+      "text": "You said \"{A1_OPEN.answer}.\" When things got difficult, what was your first instinct?",
+      "hint": "The honest answer is more useful than the ideal one.",
+      "options": [
+        { "label": "Find the one thing I could still control", "signal": { "axis": "axis1", "pole": "internal" } },
+        { "label": "Reframe it — what can I actually learn from this?", "signal": { "axis": "axis1", "pole": "internal" } },
+        { "label": "Wait for someone to step in or clarify", "signal": { "axis": "axis1", "pole": "external" } },
+        { "label": "Sit with it — nothing felt within reach", "signal": { "axis": "axis1", "pole": "external" } }
+      ],
+      "next": "A1_Q_PERSIST"
+    },
+
+    {
+      "id": "A1_Q_PERSIST",
+      "type": "question",
+      "axis": 1,
+      "axisLabel": "Locus",
+      "text": "One more. When progress stopped today — a moment where you hit a real wall — what did you do with it?",
+      "hint": "Think of a specific moment if you can.",
+      "options": [
+        { "label": "Treated it as information and tried a different angle", "signal": { "axis": "axis1", "pole": "internal" } },
+        { "label": "Kept going without needing clarity on the outcome", "signal": { "axis": "axis1", "pole": "internal" } },
+        { "label": "Waited and hoped something would shift", "signal": { "axis": "axis1", "pole": "external" } },
+        { "label": "Handed it off or stepped back entirely", "signal": { "axis": "axis1", "pole": "external" } }
+      ],
+      "next": "A1_D2"
+    },
+
+    {
+      "id": "A1_D2",
+      "type": "decision",
+      "axis": 1,
+      "conditions": [
+        {
+          "when": { "signalDominant": "axis1", "pole": "internal" },
+          "goto": "A1_R_INTERNAL"
+        },
+        {
+          "when": { "signalDominant": "axis1", "pole": "external" },
+          "goto": "A1_R_EXTERNAL"
+        }
+      ]
+    },
+
+    {
+      "id": "A1_R_INTERNAL",
+      "type": "reflection",
+      "axis": 1,
+      "axisLabel": "Locus",
+      "text": "You stayed in the driver's seat today — even when the road got rough, you kept looking for your next move.\n\nThat's not confidence. That's practice. Most people don't realize how often they chose that, rather than had it handed to them.",
+      "next": "BRIDGE_1_2"
+    },
+
+    {
+      "id": "A1_R_EXTERNAL",
+      "type": "reflection",
+      "axis": 1,
+      "axisLabel": "Locus",
+      "text": "A hard day pulls focus outward — to what others did or didn't do, to what the situation made impossible. That's fair.\n\nBut somewhere in there, you made a call. Even the decision to wait was a decision. We don't always see our choices when we're inside them.",
+      "next": "BRIDGE_1_2"
+    },
+
+    {
+      "id": "BRIDGE_1_2",
+      "type": "bridge",
+      "text": "You've looked at how you handled today. Now let's shift — from how you navigated, to what you gave.",
+      "next": "A2_OPEN"
+    },
+
+    {
+      "id": "A2_OPEN",
+      "type": "question",
+      "axis": 2,
+      "axisLabel": "Orientation",
+      "text": "Think about the people you interacted with today. In those moments, what came most naturally to you?",
+      "hint": "Not what you wish had come naturally — what actually did.",
+      "options": [
+        { "label": "Offering help before anyone asked", "signal": { "axis": "axis2", "pole": "contribution" } },
+        { "label": "Looking for recognition for what I'd already done", "signal": { "axis": "axis2", "pole": "entitlement" } },
+        { "label": "Sharing something I knew — teaching or explaining", "signal": { "axis": "axis2", "pole": "contribution" } },
+        { "label": "Feeling frustrated that others weren't pulling their weight", "signal": { "axis": "axis2", "pole": "entitlement" } }
+      ],
+      "next": "A2_D1"
+    },
+
+    {
+      "id": "A2_D1",
+      "type": "decision",
+      "axis": 2,
+      "conditions": [
+        {
+          "when": { "node": "A2_OPEN", "signal": { "axis": "axis2", "pole": "contribution" } },
+          "goto": "A2_Q_CONTRIB"
+        },
+        {
+          "when": { "node": "A2_OPEN", "signal": { "axis": "axis2", "pole": "entitlement" } },
+          "goto": "A2_Q_ENTITLE"
+        }
+      ]
+    },
+
+    {
+      "id": "A2_Q_CONTRIB",
+      "type": "question",
+      "axis": 2,
+      "axisLabel": "Orientation",
+      "text": "You gave something today that wasn't strictly required of you. When you did — what was happening inside?",
+      "hint": "The internal state matters as much as the action.",
+      "options": [
+        { "label": "It felt natural — I didn't think twice about it", "signal": { "axis": "axis2", "pole": "contribution" } },
+        { "label": "I was aware of the gap and just filled it", "signal": { "axis": "axis2", "pole": "contribution" } },
+        { "label": "I noticed I hoped it would be acknowledged", "signal": { "axis": "axis2", "pole": "entitlement" } },
+        { "label": "Honestly, I felt a little taken for granted afterward", "signal": { "axis": "axis2", "pole": "entitlement" } }
+      ],
+      "next": "A2_Q_PERSIST"
+    },
+
+    {
+      "id": "A2_Q_ENTITLE",
+      "type": "question",
+      "axis": 2,
+      "axisLabel": "Orientation",
+      "text": "You wanted more today — more credit, more support, more recognition. Looking honestly at that feeling: where did it come from?",
+      "hint": "Honesty here is a form of contribution to yourself.",
+      "options": [
+        { "label": "I gave a lot and it went completely unseen", "signal": { "axis": "axis2", "pole": "entitlement" } },
+        { "label": "Others got credit for work I was part of", "signal": { "axis": "axis2", "pole": "entitlement" } },
+        { "label": "I think I expected something without fully earning it first", "signal": { "axis": "axis2", "pole": "contribution" } },
+        { "label": "I'm not sure — it's a pattern I keep noticing in myself", "signal": { "axis": "axis2", "pole": "contribution" } }
+      ],
+      "next": "A2_Q_PERSIST"
+    },
+
+    {
+      "id": "A2_Q_PERSIST",
+      "type": "question",
+      "axis": 2,
+      "axisLabel": "Orientation",
+      "text": "Last question on this. Think about today's hardest interaction. What did you want most from it?",
+      "hint": "What you wanted — not what you think you should have wanted.",
+      "options": [
+        { "label": "For the other person to feel helped or supported", "signal": { "axis": "axis2", "pole": "contribution" } },
+        { "label": "To figure something out together", "signal": { "axis": "axis2", "pole": "contribution" } },
+        { "label": "For my effort to be noticed and validated", "signal": { "axis": "axis2", "pole": "entitlement" } },
+        { "label": "To feel that I wasn't the only one working hard", "signal": { "axis": "axis2", "pole": "entitlement" } }
+      ],
+      "next": "A2_D2"
+    },
+
+    {
+      "id": "A2_D2",
+      "type": "decision",
+      "axis": 2,
+      "conditions": [
+        {
+          "when": { "signalDominant": "axis2", "pole": "contribution" },
+          "goto": "A2_R_CONTRIB"
+        },
+        {
+          "when": { "signalDominant": "axis2", "pole": "entitlement" },
+          "goto": "A2_R_ENTITLE"
+        }
+      ]
+    },
+
+    {
+      "id": "A2_R_CONTRIB",
+      "type": "reflection",
+      "axis": 2,
+      "axisLabel": "Orientation",
+      "text": "Today you were a giver — not because anyone was keeping score, but because that's how you showed up.\n\nThat kind of presence is mostly invisible to the people around you, which means it's entirely yours. No one can take it from the record.",
+      "next": "BRIDGE_2_3"
+    },
+
+    {
+      "id": "A2_R_ENTITLE",
+      "type": "reflection",
+      "axis": 2,
+      "axisLabel": "Orientation",
+      "text": "Wanting to be seen isn't a flaw — it's human. But when the ledger starts feeling heavy, it's worth asking: what did I put in today that I'm proud of, whether or not anyone noticed?\n\nThat question doesn't erase the frustration. It just gives it somewhere useful to go.",
+      "next": "BRIDGE_2_3"
+    },
+
+    {
+      "id": "BRIDGE_2_3",
+      "type": "bridge",
+      "text": "You've looked at how you handled pressure, and what you gave. One last lens — who was actually in your frame today?",
+      "next": "A3_OPEN"
+    },
+
+    {
+      "id": "A3_OPEN",
+      "type": "question",
+      "axis": 3,
+      "axisLabel": "Radius",
+      "text": "When you think about the moment that mattered most today — who was it about?",
+      "hint": "The first person who comes to mind is usually the honest answer.",
+      "options": [
+        { "label": "Me — it was mine to handle and carry", "signal": { "axis": "axis3", "pole": "self" } },
+        { "label": "My team — we were all caught in it", "signal": { "axis": "axis3", "pole": "self" } },
+        { "label": "A specific colleague who was having a harder time than me", "signal": { "axis": "axis3", "pole": "altro" } },
+        { "label": "The people we ultimately serve — customers, users, or stakeholders", "signal": { "axis": "axis3", "pole": "altro" } }
+      ],
+      "next": "A3_D1"
+    },
+
+    {
+      "id": "A3_D1",
+      "type": "decision",
+      "axis": 3,
+      "conditions": [
+        {
+          "when": { "node": "A3_OPEN", "signal": { "axis": "axis3", "pole": "self" } },
+          "goto": "A3_Q_SELF"
+        },
+        {
+          "when": { "node": "A3_OPEN", "signal": { "axis": "axis3", "pole": "altro" } },
+          "goto": "A3_Q_OTHER"
+        }
+      ]
+    },
+
+    {
+      "id": "A3_Q_SELF",
+      "type": "question",
+      "axis": 3,
+      "axisLabel": "Radius",
+      "text": "Were there moments today when you noticed someone around you carrying something difficult?",
+      "hint": "Not what you could or should have done — just whether you noticed.",
+      "options": [
+        { "label": "Yes — and I checked in, even briefly", "signal": { "axis": "axis3", "pole": "altro" } },
+        { "label": "Yes — but I was too caught in my own situation", "signal": { "axis": "axis3", "pole": "self" } },
+        { "label": "I don't think I noticed much beyond my own work", "signal": { "axis": "axis3", "pole": "self" } },
+        { "label": "Everyone around me seemed fine from where I stood", "signal": { "axis": "axis3", "pole": "self" } }
+      ],
+      "next": "A3_Q_PERSIST"
+    },
+
+    {
+      "id": "A3_Q_OTHER",
+      "type": "question",
+      "axis": 3,
+      "axisLabel": "Radius",
+      "text": "When you helped or considered others today, what was mostly driving it?",
+      "hint": "Honest answers here, not aspirational ones.",
+      "options": [
+        { "label": "I genuinely cared what they were going through", "signal": { "axis": "axis3", "pole": "altro" } },
+        { "label": "It felt like the right thing — I didn't overthink it", "signal": { "axis": "axis3", "pole": "altro" } },
+        { "label": "I knew it would benefit me or the team eventually", "signal": { "axis": "axis3", "pole": "self" } },
+        { "label": "It was expected of my role — not extra, just required", "signal": { "axis": "axis3", "pole": "self" } }
+      ],
+      "next": "A3_Q_PERSIST"
+    },
+
+    {
+      "id": "A3_Q_PERSIST",
+      "type": "question",
+      "axis": 3,
+      "axisLabel": "Radius",
+      "text": "Last question. When today is fully behind you — who was actually changed by it?",
+      "hint": "Sit with this one for a moment before answering.",
+      "options": [
+        { "label": "A colleague or team member — I moved something for them", "signal": { "axis": "axis3", "pole": "altro" } },
+        { "label": "The people my work ultimately serves", "signal": { "axis": "axis3", "pole": "altro" } },
+        { "label": "Mostly me — my skills, my situation, my wellbeing", "signal": { "axis": "axis3", "pole": "self" } },
+        { "label": "Honestly, no one felt changed — today was motion without impact", "signal": { "axis": "axis3", "pole": "self" } }
+      ],
+      "next": "A3_D2"
+    },
+
+    {
+      "id": "A3_D2",
+      "type": "decision",
+      "axis": 3,
+      "conditions": [
+        {
+          "when": { "signalDominant": "axis3", "pole": "altro" },
+          "goto": "A3_R_OTHER"
+        },
+        {
+          "when": { "signalDominant": "axis3", "pole": "self" },
+          "goto": "A3_R_SELF"
+        }
+      ]
+    },
+
+    {
+      "id": "A3_R_SELF",
+      "type": "reflection",
+      "axis": 3,
+      "axisLabel": "Radius",
+      "text": "Today your world was close — your tasks, your challenges, your headspace. That's not selfishness; sometimes that's what the day required.\n\nBut there's a question worth sitting with: was there a moment when someone needed to be seen, and you had just enough capacity to see them?",
+      "next": "SUMMARY"
+    },
+
+    {
+      "id": "A3_R_OTHER",
+      "type": "reflection",
+      "axis": 3,
+      "axisLabel": "Radius",
+      "text": "You carried something today that wasn't only yours. That's a quiet form of leadership — not because anyone named it, but because you noticed.\n\nWork that happens at that radius — beyond your own immediate needs — is the work that actually changes something. Even when no one is measuring it.",
+      "next": "SUMMARY"
+    },
+
+    {
+      "id": "SUMMARY",
+      "type": "summary",
+      "text": "Today, you showed up as someone who {axis1.summary}.\n\nIn what you gave, you leaned toward {axis2.summary}.\n\nAnd the reach of your concern extended {axis3.summary}.\n\n{closing}",
+      "next": "END"
+    },
+
+    {
+      "id": "END",
+      "type": "end",
+      "text": "Rest well.\n\nSame time tomorrow.",
+      "next": null
+    }
+
+  ]
+}
