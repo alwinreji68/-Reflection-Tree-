@@ -1,5 +1,5 @@
 # The Daily Reflection Tree
-### DT Fellowship Assignment | Alwin P Reji
+### DT Fellowship Assignment | Alwin
 
 ---
 
